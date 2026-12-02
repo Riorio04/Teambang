@@ -1,0 +1,198 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Farm-to-Market Paper Layers</title>
+<style>
+@page{size:8.5in 11in;margin:0}
+html,body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#222}
+.page{width:8.5in;height:11in;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+.page>svg{width:8.5in;height:11in;display:block}
+#measure,#defs{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}
+.cover{padding:.45in .55in;box-sizing:border-box}
+.cover h1{margin:0;font-size:24pt}
+.cover .sub{margin:4px 0 12px;color:#555;font-size:11pt}
+.cover .row{display:flex;gap:.3in}
+.cover .prev{width:3.9in;flex:none}
+.cover .prev svg{width:3.9in;height:4.68in;border:1px solid #999;display:block}
+.cover ol,.cover ul{margin:4px 0 8px;padding-left:18px;font-size:9.5pt;line-height:1.35}
+.cover h3{margin:10px 0 2px;font-size:11pt}
+.cover table{border-collapse:collapse;font-size:9pt;width:100%}
+.cover td{border-bottom:1px solid #ddd;padding:3px 4px;vertical-align:top}
+#preview svg{width:1000px;height:1200px;display:block}
+</style></head><body>
+<svg id="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+  <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc3ea"/><stop offset="1" stop-color="#e3f4f8"/></linearGradient>
+  <pattern id="rice" width="26" height="20" patternUnits="userSpaceOnUse"><path d="M5 17 L3 9 M8 17 L8 7 M11 17 L13 9 M18 9 L16 2 M21 9 L21 1 M24 9 L26 2" stroke="#6d8a24" stroke-width="1.6" fill="none" stroke-linecap="round"/></pattern>
+  <pattern id="grass" width="34" height="24" patternUnits="userSpaceOnUse"><path d="M4 12 l3 -6 l3 6 M20 22 l3 -6 l3 6" stroke="#5f9a3e" stroke-width="1.5" fill="none"/></pattern>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.35"/></filter>
+</defs></svg>
+<svg id="measure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1200"></svg>
+<div id="out"></div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const layers=[],pieces=[];let L=0;
+function layer(name,tip){L++;layers.push({n:L,name,tip});}
+function P(name,svg){pieces.push({layer:L,name,svg});}
+const tr=(x,y,s,inner,fx)=>`<g transform="translate(${x} ${y}) scale(${fx?-s:s} ${s})">${inner}</g>`;
+const circ=(cx,cy,r,f,e='')=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" ${e}/>`;
+const rect=(x,y,w,h,f,rx=0,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${e}/>`;
+const path=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const GLASS='#cfe8f5';
+
+/* ---------- 1 SKY ---------- */
+layer('Sky (base)','Glue the 4 parts flat on a 10×12 in cardboard base, overlapping the edges.');
+P('Sky',rect(0,0,1000,1200,'url(#skyG)'));
+
+/* ---------- 2 SUN + CLOUDS ---------- */
+layer('Gear-sun & clouds','The sun is a gear with a rice sprout: machinery + agriculture.');
+let teeth='';for(let i=0;i<12;i++)teeth+=`<rect x="-15" y="-112" width="30" height="34" rx="5" fill="#f2a92a" transform="rotate(${i*30})"/>`;
+const sprout=line('M0 32 L0 -6','#3d8b3d',7)+path('M0 -2 C-30 -4 -40 -28 -38 -42 C-18 -40 -2 -26 0 -2Z','#4caf50')+path('M0 6 C26 4 38 -20 36 -34 C16 -32 2 -18 0 6Z','#3d9a40');
+P('Gear sun',tr(230,200,1,teeth+circ(0,0,88,'#f2a92a')+circ(0,0,66,'#ffd65c')+sprout));
+const cloud=(x,y,s)=>tr(x,y,s,circ(0,0,40,'#fff')+circ(48,-22,52,'#fff')+circ(100,-4,42,'#fff')+circ(140,8,30,'#fff')+rect(-40,0,210,38,'#fff',19)+rect(-28,24,186,12,'#e4edf3',6));
+P('Cloud A',cloud(470,150,1));P('Cloud B',cloud(770,275,.75));P('Cloud C',cloud(70,395,.6));
+
+/* ---------- 3 MOUNTAINS ---------- */
+layer('Mountains','');
+P('Mountains',path('M0 610 L0 480 L120 410 L220 455 L360 330 L470 425 L560 385 L700 300 L830 405 L920 370 L1000 395 L1000 610 Z','#6d8cb8')
+ +path('M360 330 L470 425 L455 610 L380 610 Z','#5a78a4')+path('M700 300 L830 405 L800 610 L715 610 Z','#5a78a4')
+ +path('M360 330 L393 358 L378 352 L365 366 L350 356 L333 368 L318 367 Z','#fff')
+ +path('M700 300 L746 337 L728 332 L712 346 L698 334 L680 344 L651 330 Z','#fff'));
+
+/* ---------- 4 FAR HILLS + TOWN ---------- */
+layer('Far hills & market town','The road leads to the town: farm-to-market.');
+P('Far hills',path('M0 575 C150 505 300 525 450 552 C600 525 800 500 1000 525 L1000 660 L0 660 Z','#a7cf8c'));
+{const bl=[[650,40,112],[690,56,86],[746,46,150],[792,54,98],[846,40,126],[886,66,78],[952,44,104]],cols=['#9aa8bb','#b8c3d0','#8796ab'];
+ let t=rect(600,545,48,70,'#e0a96d')+path('M592 547 L624 520 L656 547 Z','#b5523b')+rect(616,575,16,40,'#8a5a3b');
+ bl.forEach(([x,w,h],i)=>{const top=615-h;t+=rect(x,top,w,h,cols[i%3]);for(let wy=top+10;wy<575;wy+=18)for(let wx=x+7;wx+7<=x+w-6;wx+=14)t+=rect(wx,wy,7,9,'#eef4fa');});
+ t+=rect(767,450,4,18,'#666');P('Market town',t);}
+
+/* ---------- 5 BACK HILLS + PALMS ---------- */
+layer('Back hills & coconut palms','');
+{let h=path('M0 595 C200 535 350 555 500 585 C650 615 800 550 1000 560 L1000 745 L0 745 Z','#79ad5c');
+ for(let k=1;k<=4;k++)h+=line(`M0 ${600+k*28} C200 ${542+k*30} 350 ${562+k*28} 500 ${592+k*26}`,'#5f9447',3);
+ [[300,598],[340,602],[880,592],[925,590],[965,594]].forEach(([x,y])=>{h+=rect(x-3,y-6,6,16,'#6b4a2b')+circ(x,y-16,15,'#4e8a3c');});
+ P('Back hills',h);}
+const palm=(x,y,s)=>{let f='';[160,195,232,270,308,345,20].forEach(a=>{const r=a*Math.PI/180,cx=-6+Math.cos(r)*46,cy=-175+Math.sin(r)*46;f+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="50" ry="13" fill="${a%2?'#2f7d32':'#3a9140'}" transform="rotate(${a} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;});
+ return tr(x,y,s,line('M0 0 Q14 -90 -6 -175','#8a5a2b',14)+f+circ(-14,-166,8,'#6b4a1f')+circ(0,-164,8,'#6b4a1f')+circ(-7,-157,8,'#6b4a1f'));};
+P('Coconut palm 1',palm(70,700,.9));P('Coconut palm 2',palm(160,712,.7));
+
+/* ---------- 6 FIELDS ---------- */
+layer('Rice terraces & roadside field','');
+{const d='M0 670 C150 645 330 650 560 705 L560 1200 L0 1200 Z';let f=path(d,'#b3c94e')+path(d,'url(#rice)');
+ for(let k=1;k<=8;k++)f+=line(`M0 ${670+k*62} C150 ${645+k*64} 330 ${650+k*62} 560 ${705+k*60}`,'#869f32',4);
+ P('Rice terraces (left)',f);}
+{const d='M440 705 C620 668 800 658 1000 668 L1000 1200 L440 1200 Z';
+ P('Field + construction site (right)',path(d,'#8fc25d')+path(d,'url(#grass)')
+  +path('M590 905 C630 845 760 825 860 855 C925 875 905 945 820 965 C720 990 615 965 590 905 Z','#b07c4f')
+  +path('M600 940 C615 898 660 892 692 940 Z','#8f6038'));}
+
+/* ---------- 7 ROAD ---------- */
+layer('Farm-to-market road','Use thicker spacers here so the road “pops”.');
+{const pts=[[620,595],[620,595],[580,650],[500,730],[470,810],[530,900],[620,990],[620,1090],[560,1200],[560,1200]];
+ const S=[];for(let i=1;i<pts.length-2;i++){const[p0,p1,p2,p3]=[pts[i-1],pts[i],pts[i+1],pts[i+2]];
+  for(let t=0;t<1;t+=1/24){const t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);S.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])]);}}
+ S.push([560,1200]);
+ const w=y=>6+Math.max(0,(y-595)/605)*235;
+ const strip=(a,b,arr=S)=>{const L1=arr.map(([x,y])=>`${(x+a*w(y)).toFixed(1)} ${y.toFixed(1)}`),R=arr.slice().reverse().map(([x,y])=>`${(x+b*w(y)).toFixed(1)} ${y.toFixed(1)}`);return 'M'+L1.join(' L')+' L'+R.join(' L')+' Z';};
+ let r=path(strip(-1,1),'#d2bd92')+path(strip(-.86,.86),'#555a61')+path(strip(-.8,-.75),'#f4f4f4')+path(strip(.75,.8),'#f4f4f4');
+ let s=0,run=[];const flush=()=>{if(run.length>1)r+=path(strip(-.035,.035,run),'#ffd23f');run=[];};
+ for(let i=0;i<S.length;i++){if(i){const dx=S[i][0]-S[i-1][0],dy=S[i][1]-S[i-1][1];s+=Math.hypot(dx,dy)/w(S[i][1]);}
+  if((s*1.1)%1<.5)run.push(S[i]);else flush();}flush();
+ P('Road',r);}
+
+/* ---------- 8 MACHINES ---------- */
+layer('Machines (tractor, harvester, excavator, roller, sign)','');
+const harvester=tr(200,760,.5,rect(10,-45,150,45,'#333',22)+[30,65,100,135].map(x=>circ(x,-22,13,'#777')).join('')
+ +rect(0,-112,160,70,'#2e9e44',6)+rect(20,-160,10,52,'#267f37')+rect(10,-165,60,12,'#267f37',4)
+ +rect(98,-172,58,62,'#2e9e44',6)+rect(106,-164,42,36,GLASS)
+ +path('M160 -80 L232 -60 L232 -18 L160 -34 Z','#d4a017')+circ(205,-78,26,'#e9c046')+circ(205,-78,8,'#a57a10'));
+P('Combine harvester',harvester);
+const tractor=tr(110,960,.8,rect(15,-118,112,66,'#b82525',4)+rect(100,-102,136,52,'#d62f2f',8)+rect(224,-97,14,42,'#555',3)
+ +rect(200,-142,8,44,'#333')+rect(10,-212,118,14,'#d62f2f',4)+rect(22,-200,10,88,'#b82525')+rect(106,-200,10,88,'#b82525')+rect(32,-198,74,84,GLASS)
+ +path('M-6 -56 A66 66 0 0 1 126 -56 L116 -56 A56 56 0 0 0 4 -56 Z','#d62f2f')
+ +circ(60,-55,55,'#2b2b2b')+circ(60,-55,50,'none','stroke="#444" stroke-width="8" stroke-dasharray="10 8"')+circ(60,-55,28,'#f2c230')+circ(60,-55,9,'#9a7a12')
+ +circ(200,-32,32,'#2b2b2b')+circ(200,-32,15,'#f2c230'));
+P('Tractor',tractor);
+const excavator=tr(775,890,.7,rect(0,-45,200,45,'#333',22)+[25,65,105,145,178].map(x=>circ(x,-22,13,'#777')).join('')
+ +rect(20,-112,175,68,'#f4b400',6)+rect(150,-108,52,58,'#d99a00',6)+rect(30,-188,72,80,'#f4b400',6)+rect(40,-178,52,46,GLASS)
+ +path('M58 -118 L78 -136 L-28 -252 L-50 -236 Z','#f4b400')+path('M-52 -250 L-26 -236 L-118 -88 L-142 -100 Z','#e0a500')
+ +circ(-38,-243,10,'#555')+path('M-152 -106 L-102 -96 L-112 -44 Q-142 -38 -168 -70 Z','#555')
+ +path('M-168 -70 L-176 -60 L-160 -58 L-166 -48 L-150 -50 L-152 -40 L-138 -44 Z','#444'));
+P('Excavator',excavator);
+const roller=tr(560,1000,.62,rect(18,-122,145,72,'#f4b400',8)+rect(146,-108,104,16,'#d99a00',4)+rect(20,-212,104,12,'#f4b400',4)
+ +rect(28,-202,8,84,'#d99a00')+rect(108,-202,8,84,'#d99a00')+rect(36,-200,72,80,GLASS)
+ +circ(198,-48,48,'#777')+circ(198,-48,30,'#9c9c9c')+circ(198,-48,8,'#555')+circ(62,-38,38,'#2b2b2b')+circ(62,-38,17,'#f4b400'));
+P('Road roller',roller);
+const sign=tr(880,1100,.75,rect(-60,-180,12,180,'#8a8a8a')+rect(48,-180,12,180,'#8a8a8a')+rect(-95,-270,190,100,'#1f7a3d',12)
+ +rect(-87,-262,174,84,'none',8,'stroke="#fff" stroke-width="3"')
+ +'<text x="0" y="-232" font-size="24" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">FARM-TO-</text>'
+ +'<text x="0" y="-204" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">MARKET ROAD</text>'
+ +'<text x="0" y="-182" font-size="15" fill="#fff" text-anchor="middle" font-family="Arial">TOWN ➜</text>');
+P('Road sign',sign);
+const cone=x=>path(`M${x} 0 L${x+14} -70 L${x+30} -70 L${x+44} 0 Z`,'#f26b1d')+path(`M${x+7} -35 L${x+37} -35 L${x+33} -50 L${x+11} -50 Z`,'#fff')+rect(x-8,-8,60,10,'#d4520f',3);
+P('Traffic cones',tr(735,1080,.55,cone(0)+cone(55)+cone(110)));
+
+/* ---------- 9 FOREGROUND ---------- */
+layer('Rice truck & foreground','The truck brings the harvest to market. Use the thickest spacers.');
+{const sack=(x,y)=>rect(x,y,70,46,'#eadfb9',18,'stroke="#b8a77a" stroke-width="3"')+line(`M${x+12} ${y+8} L${x+20} ${y+4}`,'#b8a77a',3)+`<text x="${x+35}" y="${y+30}" font-size="15" font-weight="700" fill="#8a7444" text-anchor="middle" font-family="Arial">RICE</text>`;
+ P('Rice truck',tr(390,1175,.85,sack(45,-232)+sack(118,-232)+sack(8,-196)+sack(80,-196)+sack(152,-196)
+  +rect(0,-152,232,92,'#2f8f4e',4)+[40,80,120,160,200].map(x=>rect(x,-148,5,84,'#257540')).join('')
+  +path('M240 -60 L240 -176 L300 -176 L345 -112 L358 -108 L358 -60 Z','#f57c00')+path('M252 -166 L296 -166 L330 -118 L252 -118 Z',GLASS)
+  +rect(8,-64,350,22,'#333',4)+rect(346,-92,14,14,'#ffe082',3)
+  +[70,150,300].map(x=>circ(x,-35,35,'#2b2b2b')+circ(x,-35,15,'#c8c8c8')).join('')));}
+{const greens=['#4f9a3f','#5fae4a','#3f8a35'];
+ let b=rect(0,1150,320,50,"#4f9a3f",20);[[20,1150,70],[110,1168,60],[200,1180,55],[285,1192,45],[60,1098,45]].forEach(([x,y,r],i)=>b+=circ(x,y,r,greens[i%3]));
+ [[40,1080,-1],[100,1095,1],[165,1120,-1],[230,1140,1]].forEach(([x,y,d])=>{b+=line(`M${x} ${y+60} Q${x} ${y} ${x+d*28} ${y-18}`,'#c9a227',5);
+  for(let k=0;k<6;k++){const t=k/6,gx=x+d*(6+t*24),gy=y-6-t*12+k*7;b+=`<ellipse cx="${gx}" cy="${gy}" rx="6" ry="10" fill="#e5bf3a" transform="rotate(${d*30} ${gx} ${gy})"/>`;}});
+ P('Bushes + palay (left)',b);
+ let c=rect(715,1160,285,40,"#4f9a3f",20);[[980,1150,70],[890,1170,60],[800,1186,50],[940,1096,45],[735,1200,38]].forEach(([x,y,r],i)=>c+=circ(x,y,r,greens[(i+1)%3]));
+ [[860,1150],[915,1125],[985,1080]].forEach(([x,y])=>c+=circ(x,y,7,'#f7d046')+circ(x,y,3,'#c0392b'));
+ P('Bushes (right)',c);}
+
+/* ---------- rendering ---------- */
+const meas=document.getElementById('measure');
+function outlineOf(svg){const g=document.createElementNS(NS,'g');meas.appendChild(g);g.innerHTML=svg;
+ g.querySelectorAll('*').forEach(el=>{if(el.tagName==='g')return;const m=el.getCTM(),sc=Math.hypot(m.a,m.b)||1,base=5/sc;
+  const st=el.getAttribute('stroke');
+  if(st&&st!=='none'){el.setAttribute('stroke-width',(parseFloat(el.getAttribute('stroke-width'))||1)+base);if(el.getAttribute('fill')!=='none')el.setAttribute('fill','#222');}
+  else{el.setAttribute('fill','#222');el.setAttribute('stroke-width',base);}
+  el.setAttribute('stroke','#222');el.setAttribute('stroke-linejoin','round');el.removeAttribute('stroke-dasharray');});
+ const s=g.innerHTML;g.remove();return s;}
+function bbox(svg){const g=document.createElementNS(NS,'g');meas.appendChild(g);g.innerHTML=svg;const b=g.getBBox();g.remove();return{x:b.x-6,y:b.y-6,w:b.width+12,h:b.height+12};}
+const idOf=p=>`${p.layer}.${pieces.filter(q=>q.layer===p.layer).indexOf(p)+1}`;
+const previewSVG=(shadow=true)=>`<svg xmlns="${NS}" viewBox="0 0 1000 1200">${pieces.map(p=>`<g ${shadow?'filter="url(#shadow)"':''}>${p.svg}</g>`).join('')}</svg>`;
+
+if(location.hash==='#preview'){document.getElementById('out').innerHTML=`<div id="preview">${previewSVG()}</div>`;window.done=true;}
+else{
+ const PW=850,PH=1100,M=32,GAP=26,LAB=18,OV=40,MAXW=PW-2*M,MAXH=PH-2*M-LAB;
+ const items=[];
+ pieces.forEach(p=>{const b=bbox(p.svg),id=idOf(p),ol=outlineOf(p.svg);
+  const nx=Math.max(1,Math.ceil((b.w-OV)/(MAXW-OV))),ny=Math.max(1,Math.ceil((b.h-OV)/(MAXH-OV)));
+  const tw=(b.w+(nx-1)*OV)/nx,th=(b.h+(ny-1)*OV)/ny;let k=0;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const tiled=nx*ny>1,letter=tiled?'ABCDEFGH'[k++]:'';
+   items.push({p,ol,tiled,clip:{x:b.x+i*(tw-OV),y:b.y+j*(th-OV),w:tw,h:th},label:`${id}${letter}  ${p.name}${tiled?'  (overlap & glue parts)':''}`});}});
+ items.sort((a,b)=>b.clip.h-a.clip.h);
+ const pages=[];let pg=null,x=0,y=0,sh=0,cid=0;
+ const newPage=()=>{pg=[];pages.push(pg);x=M;y=M;sh=0;};newPage();
+ items.forEach(it=>{const w=it.clip.w,h=it.clip.h+LAB;
+  if(x+w>PW-M+1){x=M;y+=sh+GAP;sh=0;}
+  if(y+h>PH-M+1)newPage();
+  const c=it.clip;let s=`<text x="${x}" y="${y+13}" font-size="13" fill="#777" font-family="Arial">✂ ${it.label}</text><g transform="translate(${(x-c.x).toFixed(1)} ${(y+LAB-c.y).toFixed(1)})">`;
+  const body=`<g>${it.ol}</g><g>${it.p.svg}</g>`;
+  if(it.tiled){cid++;s+=`<clipPath id="tc${cid}"><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}"/></clipPath><g clip-path="url(#tc${cid})">${body}</g><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="#222" stroke-width="1.5" stroke-dasharray="8 5"/>`;}
+  else s+=body;
+  pg.push(s+'</g>');x+=w+GAP;sh=Math.max(sh,h);});
+ const rows=layers.map(l=>`<tr><td><b>${l.n}</b></td><td><b>${l.name}</b><br>${pieces.filter(p=>p.layer===l.n).map(idOf).join(', ')}${l.tip?' — '+l.tip:''}</td></tr>`).join('');
+ let html=`<div class="page cover"><h1>Farm-to-Market: Layered Paper Display</h1>
+ <div class="sub">Agriculture, infrastructure machinery and road · finished size 10 × 12 in · ${pieces.length} pieces · ${pages.length} cut sheets</div>
+ <div class="row"><div class="prev">${previewSVG()}</div><div>
+ <h3>Message</h3><div style="font-size:9.5pt;line-height:1.35">Progress through modernization: machines plant and harvest the rice, build the road, and carry the harvest from the farm to the market town. The gear-shaped sun with a rice sprout joins farming and industry.</div>
+ <h3>Printing</h3><ul><li>Short bond (8.5 × 11 in), print at <b>Actual size / 100%</b>. Do not use “fit to page”.</li><li>Print on the clean side of scratch paper. Use colour if you can.</li></ul>
+ <h3>Cutting</h3><ul><li>Cut on the <b>black outline</b>; the grey ✂ label is scrap.</li><li>Big pieces are split into A/B/C… parts. Cut on the dashed line, overlap the parts on the extra strip and glue them together.</li><li>Tiny gaps (windows, between wheels) stay printed, so there is nothing to cut inside.</li></ul>
+ </div></div>
+ <h3>Assembly order (back → front)</h3><table>${rows}</table>
+ <ul><li>Base: 10 × 12 in cardboard (box side or illustration board). Glue layer 1 flat.</li>
+ <li>For depth, glue small squares of stacked cardboard (2–3 pieces, about 1 cm wide) behind each layer from 3 up. Use more stacks for the front layers.</li>
+ <li>Line pieces up using the preview. Machines and the truck look best with the thickest spacers.</li></ul></div>`;
+ html+=pages.map(p=>`<div class="page"><svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}">${p.join('')}</svg></div>`).join('');
+ document.getElementById('out').innerHTML=html;window.done=true;}
+</script></body></html>
