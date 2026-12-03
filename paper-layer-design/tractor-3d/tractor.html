@@ -1,0 +1,133 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Cardboard Tractor Template</title>
+<style>
+@page{size:8.5in 11in;margin:0}
+html,body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#222}
+.page{width:8.5in;height:11in;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+.page>svg{width:8.5in;height:11in;display:block}
+#measure{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}
+.cover{padding:.45in .55in;box-sizing:border-box;font-size:9.5pt;line-height:1.35}
+.cover h1{margin:0;font-size:22pt}.cover h3{margin:10px 0 3px;font-size:11pt}
+.cover ol,.cover ul{margin:2px 0 6px;padding-left:18px}
+.cover table{border-collapse:collapse;width:100%;font-size:9pt}.cover td,.cover th{border:1px solid #ccc;padding:2px 5px;text-align:left}
+.stack{display:flex;gap:2px;flex-wrap:wrap;margin:4px 0}.stack span{border:1px solid #8b5e34;background:#e3c093;padding:1px 4px;font-size:8.5pt}
+.stack span.c{background:#c98f4f;color:#fff}
+#scene{width:1200px;height:900px;background:#f4f1ec;position:relative;overflow:hidden}
+#model{position:absolute;left:50%;top:52%;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(-38deg)}
+#model svg{position:absolute;overflow:visible}
+</style></head><body>
+<svg id="measure" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="out"></div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+/* ---------- geometry helpers (units = mm, y negative = up, ground y=0) ---------- */
+const rr=(x,y,w,h,r=0)=>`M${x+r} ${y} L${x+w-r} ${y} Q${x+w} ${y} ${x+w} ${y+r} L${x+w} ${y+h-r} Q${x+w} ${y+h} ${x+w-r} ${y+h} L${x+r} ${y+h} Q${x} ${y+h} ${x} ${y+h-r} L${x} ${y+r} Q${x} ${y} ${x+r} ${y} Z`;
+const circle=(cx,cy,r)=>`M${cx-r} ${cy} A${r} ${r} 0 1 0 ${cx+r} ${cy} A${r} ${r} 0 1 0 ${cx-r} ${cy} Z`;
+const bar=(x1,y1,x2,y2,w)=>{const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2;
+  return `M${x1+nx} ${y1+ny} L${x2+nx} ${y2+ny} L${x2-nx} ${y2-ny} L${x1-nx} ${y1-ny} Z`;};
+const tyre=(cx,cy,ro,ri,n)=>{const st=2*Math.PI/n,p=[],pt=(r,a)=>`${(cx+r*Math.cos(a)).toFixed(2)} ${(cy+r*Math.sin(a)).toFixed(2)}`;
+  for(let i=0;i<n;i++){const a=i*st;p.push(pt(ri,a),pt(ro,a+.1*st),pt(ro,a+.5*st),pt(ri,a+.6*st));}return 'M'+p.join(' L')+' Z';};
+const P=(a,r)=>[35+r*Math.cos(a*Math.PI/180),-35-r*Math.sin(a*Math.PI/180)];
+const arch=(()=>{const[o1,o2,i2,i1]=[P(160,45),P(20,45),P(20,39),P(160,39)];
+  return `M${o1} A45 45 0 0 1 ${o2} L${i2} A39 39 0 0 0 ${i1} Z`;})();
+
+/* ---------- shapes ---------- */
+const CAB='M15 -25 L15 -110 L10 -110 L10 -114 Q10 -117 13 -117 L77 -117 Q80 -117 80 -114 L80 -110 L75 -110';
+const CORE=CAB+' L75 -62 L142 -62 Q150 -62 150 -54 L150 -34 Q150 -30 146 -30 L135 -30 L135 -12 L115 -12 L115 -28 L72 -28 Q70 -25 66 -25 Z';
+const SIDE=CAB+' L75 -40 Q75 -25 60 -25 Z';
+const WIN=rr(21,-106,48,40,3);
+const SLOT={rear:[35,-35],front:[125,-20],body:[52,-45],hood:[110,-46]};
+const shapes={
+ core:{name:'Core / hood layer',solids:[CORE],holes:[WIN],slots:['rear','front','body','hood'],lab:[95,-48]},
+ coreSeat:{name:'Center layer with seat, steering & exhaust',solids:[CORE,rr(108,-90,6,32,0),rr(106,-93,10,4,1)],holes:[WIN],
+   inner:[rr(25,-74,15,12,1.5),rr(24,-94,5,30,1.5),bar(73,-71,57,-84,4),bar(52.7,-78.5,61.3,-89.5,4)],slots:['rear','front','body','hood'],lab:[95,-48]},
+ side:{name:'Cab side layer + rear fender',solids:[SIDE,arch],holes:[WIN],inner:[arch],slots:['rear','body'],lab:[50,-30]},
+ rTyre:{name:'Rear tyre',solids:[tyre(0,0,35,31.5,20)],slots:[[0,0]],lab:[0,-14]},
+ rTyreOut:{name:'Rear tyre (outer, smaller)',solids:[tyre(0,0,33,30,20)],slots:[[0,0]],lab:[0,-14]},
+ rHub:{name:'Rear hub',solids:[circle(0,0,17)],lab:[0,1.5]},
+ rCap:{name:'Rear hub cap',solids:[circle(0,0,7)]},
+ fTyre:{name:'Front tyre',solids:[tyre(0,0,20,17.5,14)],slots:[[0,0]],lab:[0,-8]},
+ fHub:{name:'Front hub',solids:[circle(0,0,9)]},
+ lamp:{name:'Headlight',solids:[circle(0,0,4)]},
+ panel:{name:'Hood side panel',solids:[rr(-13,-7,26,14,3)],deco:[bar(-8,-3,8,-3,.6),bar(-8,0,8,0,.6),bar(-8,3,8,3,.6)]},
+ k36:{name:'Key: rear axle',solids:[rr(0,0,8,36)]},k20a:{name:'Key: front axle',solids:[rr(0,0,8,20)]},
+ k20b:{name:'Key: body',solids:[rr(0,0,8,20)]},k12:{name:'Key: hood',solids:[rr(0,0,8,12)]},
+};
+/* ---------- parts list (id, shape, preview position x,y, z-start mm; viewer side = +z) ---------- */
+const parts=[
+ ['A1','core',0,0,-6],['A2','core',0,0,-4],['A3','coreSeat',0,0,-2],['A4','coreSeat',0,0,0],['A5','core',0,0,2],['A6','core',0,0,4],
+ ['B1','side',0,0,6],['B2','side',0,0,8],['B3','side',0,0,-8],['B4','side',0,0,-10],
+ ['R1','rTyre',35,-35,10],['R2','rTyre',35,-35,12],['R3','rTyre',35,-35,14],['R4','rTyreOut',35,-35,16],
+ ['R5','rTyre',35,-35,-12],['R6','rTyre',35,-35,-14],['R7','rTyre',35,-35,-16],['R8','rTyreOut',35,-35,-18],
+ ['F1','fTyre',125,-20,6],['F2','fTyre',125,-20,8],['F3','fTyre',125,-20,-8],['F4','fTyre',125,-20,-10],
+ ['D1','rHub',35,-35,18],['D2','rHub',35,-35,-20],['D3','rCap',35,-35,20],['D4','rCap',35,-35,-22],
+ ['D5','fHub',125,-20,10],['D6','fHub',125,-20,-12],['D7','lamp',141,-52,6],['D8','lamp',141,-52,-8],
+ ['D9','panel',110,-48,6],['D10','panel',110,-48,-8],
+ ['K1','k36'],['K2','k20a'],['K3','k20b'],['K4','k12'],
+];
+const slotPath=s=>{const[c,y]=Array.isArray(s)?s:SLOT[s];return rr(c-4.1,y-1.1,8.2,2.2,0);};
+
+/* ---------- template drawing ---------- */
+let cid=0;
+function template(id,sh){const S=shapes[sh],holes=S.holes||[],inner=S.inner||[];let o='';
+ const st=(d,w)=>`<path d="${d}" fill="none" stroke="#111" stroke-width="${w}" stroke-linejoin="round"/>`;
+ const fl=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+ S.solids.forEach(d=>o+=st(d,.7));S.solids.forEach(d=>o+=fl(d,'#fbf3e6'));
+ holes.forEach(d=>o+=`<path d="${d}" fill="#d9d9d9" stroke="#111" stroke-width=".35"/>`);
+ if(inner.length){cid++;o+=`<clipPath id="h${cid}">${holes.map(d=>`<path d="${d}"/>`).join('')}</clipPath><g clip-path="url(#h${cid})">${inner.map(d=>st(d,.7)).join('')}</g>`+inner.map(d=>fl(d,'#fbf3e6')).join('');}
+ holes.forEach(d=>o+=`<path d="${d}" fill="none" stroke="#111" stroke-width=".35" clip-path="none"/>`);
+ inner.forEach(d=>o+=fl(d,'#fbf3e6'));
+ (S.deco||[]).forEach(d=>o+=fl(d,'#999'));
+ (S.slots||[]).forEach(s=>o+=`<path d="${slotPath(s)}" fill="#333"/>`);
+ if(S.lab)o+=`<text x="${S.lab[0]}" y="${S.lab[1]}" font-size="5" font-weight="700" text-anchor="middle" fill="#b0451f">${id}</text>`;
+ if(S.holes)o+=`<text x="45" y="-84" font-size="3" text-anchor="middle" fill="#666">CUT OUT</text>`;
+ return o;}
+
+/* ---------- 3D preview ---------- */
+function silhouette(sh,fill,stroke){const S=shapes[sh];cid++;const m='m'+cid;
+ return `<mask id="${m}" maskUnits="userSpaceOnUse" x="-80" y="-160" width="320" height="240">${S.solids.map(d=>`<path d="${d}" fill="#fff"/>`).join('')}${(S.holes||[]).map(d=>`<path d="${d}" fill="#000"/>`).join('')}${(S.inner||[]).map(d=>`<path d="${d}" fill="#fff"/>`).join('')}</mask>
+ <rect x="-80" y="-160" width="320" height="240" fill="${fill}" mask="url(#${m})"/>`+
+ (stroke?S.solids.concat(S.holes||[]).map(d=>`<path d="${d}" fill="none" stroke="${stroke}" stroke-width=".35"/>`).join(''):'')+
+ (S.deco||[]).map(d=>`<path d="${d}" fill="#8b5e34"/>`).join('');}
+function preview(){const L=[];
+ parts.filter(p=>p.length>2).forEach(([id,sh,x,y,z])=>{for(let k=0;k<=4;k++)L.push([z+k*.5,k,sh,x,y]);});
+ L.sort((a,b)=>a[0]-b[0]);
+ const g=L.map(([z,k,sh,x,y])=>{const face=k===4,edge=k===0;return `<g transform="translate(${(x-z*0.55).toFixed(2)} ${(y+z*0.32).toFixed(2)})">${silhouette(sh,face?'#d9a66c':(k%2?'#a8743f':'#b9844c'),face||edge?'#6e4520':null)}</g>`;}).join('');
+ return `<div id="scene"><svg xmlns="${NS}" viewBox="-40 -135 220 170" width="1200" height="900"><ellipse cx="70" cy="8" rx="95" ry="10" fill="#e2ddd4"/>${g}</svg></div>`;}
+/* ---------- pages ---------- */
+const meas=document.getElementById('measure');
+function bb(svg){const g=document.createElementNS(NS,'g');meas.appendChild(g);g.innerHTML=svg;const b=g.getBBox();g.remove();return b;}
+if(location.hash==='#preview'){document.getElementById('out').innerHTML=preview();window.done=true;}
+else{
+ const PW=215.9,PH=279.4,M=10,GAP=5,LAB=5;
+ const items=parts.map(([id,sh])=>{const svg=template(id,sh),b=bb(svg);return{id,sh,svg,b:{x:b.x-1,y:b.y-1,w:b.width+2,h:b.height+2}};});
+ items.sort((a,b)=>b.b.h-a.b.h||b.b.w-a.b.w);
+ const pages=[];let pg,x,y,sh;const np=()=>{pg=[];pages.push(pg);x=M;y=M+8;sh=0;};np();
+ items.forEach(it=>{const lab=it.b.w>60?`✂ ${it.id} · ${shapes[it.sh].name}  ↕ flutes`:`✂ ${it.id} ↕`,w=Math.max(it.b.w,lab.length*1.75),h=it.b.h+LAB;
+  if(x+w>PW-M){x=M;y+=sh+GAP;sh=0;}if(y+h>PH-M){np();}
+  pg.push(`<text x="${x}" y="${y+3.5}" font-size="3.2" fill="#555">${lab}</text><g transform="translate(${x-it.b.x} ${y+LAB-it.b.y})">${it.svg}</g>`);
+  x+=w+GAP;sh=Math.max(sh,h);});
+ const scale=(n,t)=>`<text x="${M}" y="${M+2}" font-size="3.5" font-weight="700">Cardboard Tractor · sheet ${n}/${t}</text><path d="M${PW-M-50} ${M} h50" stroke="#000" stroke-width=".6"/><path d="M${PW-M-50} ${M-1.5} v3 M${PW-M} ${M-1.5} v3" stroke="#000" stroke-width=".4"/><text x="${PW-M-25}" y="${M+4.5}" font-size="3" text-anchor="middle">must measure 50 mm</text>`;
+ const row=(a)=>`<div class="stack">${a.map(s=>`<span class="${/A3|A4/.test(s)?'c':''}">${s}</span>`).join('')}</div>`;
+ let html=`<div class="page cover"><h1>Stacked Cardboard Tractor</h1>
+ <div>15 cm long · 11.7 cm tall · 4.4 cm wide · for 2 mm cardboard · ${parts.length} pieces on ${pages.length} sheets</div>
+ <img src="preview.png" style="width:78%;display:block;margin-left:auto;margin-right:auto;margin:6px 0;border:1px solid #ccc">
+ <h3>Before you cut</h3><ul>
+ <li>Print at <b>Actual size / 100%</b>. Check the 50 mm bar on each sheet with a ruler.</li>
+ <li>Glue each template on the cardboard with a glue stick so the <b>flutes run up and down the page (↕)</b>. This keeps the pillars, roof and wheels strong.</li>
+ <li>Cut the outer black line with a craft knife on a mat. Cut out the grey <b>windows</b> and the black <b>key slots</b> (8 × 2 mm).</li>
+ <li>The 4 keys (K1–K4) are cardboard strips that go through the slots to line up the layers, like the pegs in the video.</li></ul>
+ <h3>Stack order, rear axle (viewed from the front, left → right)</h3>
+ ${row(['D3','D1','R4','R3','R2','R1','B2','B1','A6','A5','A4','A3','A2','A1','B3','B4','R5','R6','R7','R8','D2','D4'])}
+ <h3>Front axle</h3>${row(['D5','F2','F1','A6 … A1','F3','F4','D6'])}
+ <h3>Assembly</h3><ol>
+ <li>Push key <b>K1</b> (rear axle) and <b>K2</b> (front axle) into <b>A1</b>. Glue and thread on A2 → A6, using <b>K3</b> (body) and <b>K4</b> (hood) to line them up. A3 and A4 are the center layers with the seat, steering wheel and exhaust.</li>
+ <li>Thread the cab sides <b>B1, B2</b> onto one side and <b>B3, B4</b> onto the other. Press the stack flat under a book for 10 minutes.</li>
+ <li>Rear wheels: glue <b>R1, R2, R3</b>, then the smaller <b>R4</b> outermost on one side, and <b>R5–R8</b> on the other. Keep the tyre lugs lined up.</li>
+ <li>Front wheels: glue <b>F1, F2</b> and <b>F3, F4</b> onto the hood sides over K2.</li>
+ <li>Trim the keys flush with a knife. Cover the ends with the hubs <b>D1/D2</b>, caps <b>D3/D4</b> and front hubs <b>D5/D6</b>.</li>
+ <li>Details: headlights <b>D7/D8</b> at the front of the hood, side panels <b>D9/D10</b> over the hood key.</li></ol>
+ <div>Tip: white glue (Elmer's) holds better than a glue stick for layer-to-layer joins. Use a glue stick only for the paper templates.</div></div>`;
+ html+=pages.map((p,i)=>`<div class="page"><svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}">${scale(i+1,pages.length)}${p.join('')}</svg></div>`).join('');
+ document.getElementById('out').innerHTML=html;window.done=true;}
+</script></body></html>
